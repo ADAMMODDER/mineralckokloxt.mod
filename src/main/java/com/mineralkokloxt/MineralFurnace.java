@@ -1,28 +1,22 @@
 package com.mineralkokloxt;
 
-import net.fabricmc.fabric.api.object.builder.v1.block.FabricBlockSettings;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockWithEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BlockEntityTicker;
-import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.BlockSoundGroup;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.nbt.CompoundTag;
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -31,54 +25,49 @@ import java.util.concurrent.ThreadLocalRandom;
  * Once 25-30 are loaded (random target per batch) it cooks for 5 seconds and
  * drops one explosive ball of that mineral.
  */
-public class MineralFurnace extends BlockWithEntity {
-    public static final Block BLOCK = new MineralFurnace(
-            FabricBlockSettings.create().strength(3.5F).sounds(BlockSoundGroup.STONE));
-    public static BlockEntityType<FurnaceEntity> ENTITY_TYPE;
-
-    public MineralFurnace(AbstractBlock.Settings settings) {
-        super(settings);
-    }
-
-    public static void register() {
-        Identifier id = MineralkokloxtMod.id("mineral_furnace");
-        Registry.register(Registries.ITEM, id, new BlockItem(BLOCK, new Item.Settings()));
-        Registry.register(Registries.BLOCK, id, BLOCK);
-        ENTITY_TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE, id,
-                BlockEntityType.Builder.create(FurnaceEntity::new, BLOCK).build(null));
+public class MineralFurnace extends BaseEntityBlock {
+    public MineralFurnace(BlockBehaviour.Properties properties) {
+        super(properties);
     }
 
     @Override
-    public BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new FurnaceEntity(pos, state);
     }
 
     @Override
-    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
-        return world.isClient ? null : checkType(type, ENTITY_TYPE, (w, p, s, be) -> be.tick());
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide) return null;
+        return createTickerHelper(type, ModBlockEntities.FURNACE.get(), (lvl, pos, st, be) -> be.tick());
     }
 
     @Override
-    public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-        if (world.isClient) return ActionResult.SUCCESS;
-        if (!(world.getBlockEntity(pos) instanceof FurnaceEntity furnace)) return ActionResult.PASS;
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (!(level.getBlockEntity(pos) instanceof FurnaceEntity furnace)) return InteractionResult.PASS;
 
-        ItemStack held = player.getStackInHand(hand);
+        ItemStack held = player.getItemInHand(hand);
         if (held.getItem() instanceof ModItems.MineralItem mineralItem) {
             int added = furnace.insert(mineralItem.mineral, held.getCount());
             if (added == 0) {
-                player.sendMessage(Text.literal("Furnace full or holds a different mineral"), true);
-                return ActionResult.FAIL;
+                player.displayClientMessage(Component.literal("Furnace full or holds a different mineral"), true);
+                return InteractionResult.FAIL;
             }
-            if (!player.getAbilities().creativeMode) {
-                held.decrement(added);
+            if (!player.getAbilities().instabuild) {
+                held.shrink(added);
             }
-            player.sendMessage(Text.literal(furnace.status()), true);
-            return ActionResult.SUCCESS;
+            player.displayClientMessage(Component.literal(furnace.status()), true);
+            return InteractionResult.SUCCESS;
         }
 
-        player.sendMessage(Text.literal(furnace.status()), true);
-        return ActionResult.SUCCESS;
+        player.displayClientMessage(Component.literal(furnace.status()), true);
+        return InteractionResult.SUCCESS;
     }
 
     // ---------- Block entity ----------
@@ -94,7 +83,7 @@ public class MineralFurnace extends BlockWithEntity {
         private int progress;
 
         public FurnaceEntity(BlockPos pos, BlockState state) {
-            super(ENTITY_TYPE, pos, state);
+            super(ModBlockEntities.FURNACE.get(), pos, state);
         }
 
         public int insert(Mineral m, int available) {
@@ -106,7 +95,7 @@ public class MineralFurnace extends BlockWithEntity {
                 target = ThreadLocalRandom.current().nextInt(MIN_BATCH, MAX_BATCH + 1);
             }
             count += added;
-            markDirty();
+            setChanged();
             return added;
         }
 
@@ -117,12 +106,13 @@ public class MineralFurnace extends BlockWithEntity {
             }
             if (++progress < COOK_TICKS) return;
 
-            Block.dropStack(world, pos.up(), new ItemStack(ModItems.BALL.get(mineral)));
+            Block.popResource(level, worldPosition.above(),
+                    new ItemStack(ModItems.BALL.get(mineral).get()));
             mineral = null;
             count = 0;
             target = 0;
             progress = 0;
-            markDirty();
+            setChanged();
         }
 
         public String status() {
@@ -131,21 +121,21 @@ public class MineralFurnace extends BlockWithEntity {
         }
 
         @Override
-        public void writeNbt(NbtCompound nbt) {
-            super.writeNbt(nbt);
-            nbt.putInt("Count", count);
-            nbt.putInt("Target", target);
-            nbt.putInt("Progress", progress);
-            if (mineral != null) nbt.putString("Mineral", mineral.id);
+        protected void saveAdditional(CompoundTag tag) {
+            super.saveAdditional(tag);
+            tag.putInt("Count", count);
+            tag.putInt("Target", target);
+            tag.putInt("Progress", progress);
+            if (mineral != null) tag.putString("Mineral", mineral.id);
         }
 
         @Override
-        public void readNbt(NbtCompound nbt) {
-            super.readNbt(nbt);
-            count = nbt.getInt("Count");
-            target = nbt.getInt("Target");
-            progress = nbt.getInt("Progress");
-            mineral = Mineral.byId(nbt.getString("Mineral"));
+        public void load(CompoundTag tag) {
+            super.load(tag);
+            count = tag.getInt("Count");
+            target = tag.getInt("Target");
+            progress = tag.getInt("Progress");
+            mineral = Mineral.byId(tag.getString("Mineral"));
         }
     }
 }

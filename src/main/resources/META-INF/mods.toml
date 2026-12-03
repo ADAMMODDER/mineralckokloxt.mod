@@ -1,0 +1,24 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "All-Rights-Reserved"
+
+[[mods]]
+modId = "mineralkokloxt"
+version = "1.0.0"
+displayName = "Mineralkokloxt"
+authors = "YourName"
+description = "20 original minerals with ores, tools, armor, mineral helpers, and explosive smelting."
+
+[[dependencies.mineralkokloxt]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.mineralkokloxt]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.21)"
+ordering = "NONE"
+side = "BOTH"

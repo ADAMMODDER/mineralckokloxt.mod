@@ -1,32 +1,23 @@
 package com.mineralkokloxt;
 
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
-import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.gen.GenerationStep;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
-public class MineralkokloxtMod implements ModInitializer {
+@Mod(MineralkokloxtMod.MOD_ID)
+public class MineralkokloxtMod {
     public static final String MOD_ID = "mineralkokloxt";
 
-    public static Identifier id(String path) {
-        return new Identifier(MOD_ID, path);
-    }
+    public MineralkokloxtMod() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 
-    @Override
-    public void onInitialize() {
-        ModBlocks.register();
-        ModItems.register();
-        MineralFurnace.register();
-        HelperSummon.register();
+        ModBlocks.BLOCKS.register(modBus);
+        ModItems.ITEMS.register(modBus);
+        ModItems.CREATIVE_TABS.register(modBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modBus);
 
-        // Adds the mineral ore vein (data/mineralkokloxt/worldgen/...) to overworld stone
-        BiomeModifications.addFeature(
-                BiomeSelectors.foundInOverworld(),
-                GenerationStep.Feature.UNDERGROUND_ORES,
-                RegistryKey.of(RegistryKeys.PLACED_FEATURE, id("mineral_ore"))
-        );
+        // Right-click events (helper summon) run on the Forge event bus
+        MinecraftForge.EVENT_BUS.register(new HelperSummon());
     }
 }

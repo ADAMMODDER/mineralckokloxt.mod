@@ -1,79 +1,84 @@
 package com.mineralkokloxt;
 
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ArmorMaterial;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.HoeItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.ShovelItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.ToolMaterial;
-import net.minecraft.util.TypedActionResult;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.Tiers;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.crafting.Ingredient;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 import java.util.EnumMap;
 import java.util.Map;
 
 public final class ModItems {
-    public static final Map<Mineral, Item> CRYSTAL = new EnumMap<>(Mineral.class);
-    public static final Map<Mineral, Item> BALL = new EnumMap<>(Mineral.class);
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, MineralkokloxtMod.MOD_ID);
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MineralkokloxtMod.MOD_ID);
 
-    private ModItems() {}
+    public static final Map<Mineral, RegistryObject<Item>> CRYSTAL = new EnumMap<>(Mineral.class);
+    public static final Map<Mineral, RegistryObject<Item>> BALL = new EnumMap<>(Mineral.class);
 
-    public static void register() {
+    public static final RegistryObject<CreativeModeTab> MAIN_TAB = CREATIVE_TABS.register("main",
+            () -> CreativeModeTab.builder()
+                    .title(Component.literal("Mineralkokloxt"))
+                    .icon(() -> new ItemStack(CRYSTAL.get(Mineral.KOKLOXITE).get()))
+                    .displayItems((params, output) -> ITEMS.getEntries().forEach(e -> output.accept(e.get())))
+                    .build());
+
+    static {
         for (Mineral m : Mineral.values()) {
-            Item crystal = reg(m.id + "_crystal", new MineralItem(m, new Item.Settings()));
+            RegistryObject<Item> crystal = ITEMS.register(m.id + "_crystal",
+                    () -> new MineralItem(m, new Item.Properties()));
             CRYSTAL.put(m, crystal);
-            BALL.put(m, reg(m.id + "_bomb", new ExplosiveBallItem(m, new Item.Settings().maxCount(16))));
+            BALL.put(m, ITEMS.register(m.id + "_bomb",
+                    () -> new ExplosiveBallItem(m, new Item.Properties().stacksTo(16))));
 
-            ToolMaterial tool = new MineralToolMaterial(m, crystal);
+            Tier tier = new MineralTier(m, crystal);
             ArmorMaterial armor = new MineralArmorMaterial(m, crystal);
 
-            reg(m.id + "_pickaxe", new PickaxeItem(tool, 1, -2.8F, new Item.Settings()));
-            reg(m.id + "_sword", new SwordItem(tool, 3, -2.4F, new Item.Settings()));
-            reg(m.id + "_axe", new AxeItem(tool, 6.0F, -3.1F, new Item.Settings()));
-            reg(m.id + "_shovel", new ShovelItem(tool, 1.5F, -3.0F, new Item.Settings()));
-            reg(m.id + "_hoe", new HoeItem(tool, 0, -1.0F, new Item.Settings()));
+            ITEMS.register(m.id + "_pickaxe", () -> new PickaxeItem(tier, 1, -2.8F, new Item.Properties()));
+            ITEMS.register(m.id + "_sword", () -> new SwordItem(tier, 3, -2.4F, new Item.Properties()));
+            ITEMS.register(m.id + "_axe", () -> new AxeItem(tier, 6.0F, -3.1F, new Item.Properties()));
+            ITEMS.register(m.id + "_shovel", () -> new ShovelItem(tier, 1.5F, -3.0F, new Item.Properties()));
+            ITEMS.register(m.id + "_hoe", () -> new HoeItem(tier, 0, -1.0F, new Item.Properties()));
 
-            reg(m.id + "_helmet", new ArmorItem(armor, ArmorItem.Type.HELMET, new Item.Settings()));
-            reg(m.id + "_chestplate", new ArmorItem(armor, ArmorItem.Type.CHESTPLATE, new Item.Settings()));
-            reg(m.id + "_leggings", new ArmorItem(armor, ArmorItem.Type.LEGGINGS, new Item.Settings()));
-            reg(m.id + "_boots", new ArmorItem(armor, ArmorItem.Type.BOOTS, new Item.Settings()));
+            ITEMS.register(m.id + "_helmet", () -> new ArmorItem(armor, ArmorItem.Type.HELMET, new Item.Properties()));
+            ITEMS.register(m.id + "_chestplate", () -> new ArmorItem(armor, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+            ITEMS.register(m.id + "_leggings", () -> new ArmorItem(armor, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+            ITEMS.register(m.id + "_boots", () -> new ArmorItem(armor, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+            // Block items for the ores, storage and polished blocks
+            ITEMS.register(m.id + "_ore", () -> new BlockItem(ModBlocks.ORE.get(m).get(), new Item.Properties()));
+            ITEMS.register(m.id + "_block", () -> new BlockItem(ModBlocks.STORAGE.get(m).get(), new Item.Properties()));
+            ITEMS.register("polished_" + m.id, () -> new BlockItem(ModBlocks.POLISHED.get(m).get(), new Item.Properties()));
         }
 
-        registerCreativeTab();
+        ITEMS.register("mineral_furnace", () -> new BlockItem(ModBlocks.FURNACE.get(), new Item.Properties()));
     }
 
-    private static <T extends Item> T reg(String name, T item) {
-        return Registry.register(Registries.ITEM, MineralkokloxtMod.id(name), item);
-    }
-
-    private static void registerCreativeTab() {
-        ItemGroup group = FabricItemGroup.builder()
-                .displayName(Text.literal("Mineralkokloxt"))
-                .icon(() -> new ItemStack(CRYSTAL.get(Mineral.KOKLOXITE)))
-                .entries((context, entries) -> Registries.ITEM.forEach(item -> {
-                    if (MineralkokloxtMod.MOD_ID.equals(Registries.ITEM.getId(item).getNamespace())) {
-                        entries.add(item);
-                    }
-                }))
-                .build();
-        Registry.register(Registries.ITEM_GROUP, MineralkokloxtMod.id("main"), group);
-    }
+    private ModItems() {}
 
     // ---------- Item classes ----------
 
@@ -81,82 +86,90 @@ public final class ModItems {
     public static class MineralItem extends Item {
         public final Mineral mineral;
 
-        public MineralItem(Mineral mineral, Item.Settings settings) {
-            super(settings);
+        public MineralItem(Mineral mineral, Item.Properties properties) {
+            super(properties);
             this.mineral = mineral;
         }
     }
 
     /**
-     * Explosive ball. Right-click to throw it at the point you aim at (up to 40 blocks away).
+     * Explosive ball. Right-click to explode at the point you aim at (up to 40 blocks away).
      * Power scales with the mineral's durability.
      */
     public static class ExplosiveBallItem extends Item {
         private static final double RANGE = 40.0;
         public final Mineral mineral;
 
-        public ExplosiveBallItem(Mineral mineral, Item.Settings settings) {
-            super(settings);
+        public ExplosiveBallItem(Mineral mineral, Item.Properties properties) {
+            super(properties);
             this.mineral = mineral;
         }
 
         @Override
-        public TypedActionResult<ItemStack> use(World world, PlayerEntity user, Hand hand) {
-            ItemStack stack = user.getStackInHand(hand);
-            if (!world.isClient) {
-                Vec3d target = user.raycast(RANGE, 1.0F, false).getPos();
-                world.createExplosion(user, target.x, target.y, target.z,
-                        mineral.explosionPower(), World.ExplosionSourceType.TNT);
-                if (!user.getAbilities().creativeMode) {
-                    stack.decrement(1);
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (!level.isClientSide) {
+                HitResult hit = player.pick(RANGE, 1.0F, false);
+                Vec3 target = hit.getLocation();
+                level.explode(player, target.x, target.y, target.z,
+                        mineral.explosionPower(), Level.ExplosionInteraction.TNT);
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
                 }
-                user.getItemCooldownManager().set(this, 20);
+                player.getCooldowns().addCooldown(this, 20);
             }
-            return TypedActionResult.success(stack, world.isClient);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
     }
 
     // ---------- Materials ----------
 
-    public record MineralToolMaterial(Mineral mineral, Item repair) implements ToolMaterial {
+    public record MineralTier(Mineral mineral, RegistryObject<Item> repair) implements Tier {
         @Override
-        public int getDurability() { return mineral.durability; }
+        public int getUses() { return mineral.durability; }
 
         @Override
-        public float getMiningSpeedMultiplier() { return mineral.miningSpeed; }
+        public float getSpeed() { return mineral.miningSpeed; }
 
         @Override
-        public float getAttackDamage() { return mineral.attackDamage; }
+        public float getAttackDamageBonus() { return mineral.attackDamage; }
 
         @Override
-        public int getMiningLevel() { return mineral.miningLevel; }
+        public net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> getIncorrectBlocksForDrops() {
+            // Same harvest limits as the vanilla tier with the same mining level
+            return switch (mineral.miningLevel) {
+                case 2 -> Tiers.IRON.getIncorrectBlocksForDrops();
+                case 3 -> Tiers.DIAMOND.getIncorrectBlocksForDrops();
+                default -> Tiers.NETHERITE.getIncorrectBlocksForDrops();
+            };
+        }
 
         @Override
-        public int getEnchantability() { return mineral.enchantability; }
+        public int getEnchantmentValue() { return mineral.enchantability; }
 
         @Override
-        public Ingredient getRepairIngredient() { return Ingredient.ofItems(repair); }
+        public Ingredient getRepairIngredient() { return Ingredient.of(repair.get()); }
     }
 
-    public record MineralArmorMaterial(Mineral mineral, Item repair) implements ArmorMaterial {
+    public record MineralArmorMaterial(Mineral mineral, RegistryObject<Item> repair) implements ArmorMaterial {
         @Override
-        public int getDurability(ArmorItem.Type slot) {
-            return (int) (mineral.durability * durabilityFactor(slot));
+        public int getDurabilityForType(ArmorItem.Type type) {
+            return (int) (mineral.durability * durabilityFactor(type));
         }
 
         @Override
-        public int getProtection(ArmorItem.Type slot) {
-            return protectionBase(slot) + mineral.miningLevel - 2;
+        public int getDefenseForType(ArmorItem.Type type) {
+            return protectionBase(type) + mineral.miningLevel - 2;
         }
 
         @Override
-        public int getEnchantability() { return mineral.enchantability; }
+        public int getEnchantmentValue() { return mineral.enchantability; }
 
         @Override
-        public SoundEvent getEquipSound() { return SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND; }
+        public SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_DIAMOND; }
 
         @Override
-        public Ingredient getRepairIngredient() { return Ingredient.ofItems(repair); }
+        public Ingredient getRepairIngredient() { return Ingredient.of(repair.get()); }
 
         @Override
         public String getName() { return MineralkokloxtMod.MOD_ID + ":" + mineral.id; }
@@ -167,8 +180,8 @@ public final class ModItems {
         @Override
         public float getKnockbackResistance() { return 0.0F; }
 
-        private static float durabilityFactor(ArmorItem.Type slot) {
-            return switch (slot) {
+        private static float durabilityFactor(ArmorItem.Type type) {
+            return switch (type) {
                 case HELMET -> 0.35F;
                 case CHESTPLATE -> 0.5F;
                 case LEGGINGS -> 0.45F;
@@ -176,8 +189,8 @@ public final class ModItems {
             };
         }
 
-        private static int protectionBase(ArmorItem.Type slot) {
-            return switch (slot) {
+        private static int protectionBase(ArmorItem.Type type) {
+            return switch (type) {
                 case HELMET -> 2;
                 case CHESTPLATE -> 5;
                 case LEGGINGS -> 4;

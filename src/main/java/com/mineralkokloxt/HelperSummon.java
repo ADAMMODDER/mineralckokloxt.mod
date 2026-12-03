@@ -1,14 +1,18 @@
 package com.mineralkokloxt;
 
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.minecraft.block.Block;
-import net.minecraft.entity.EntityType;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
  * Summon a mineral helper: place 8 storage blocks of the same mineral in a 3x3 ring,
@@ -16,42 +20,46 @@ import net.minecraft.world.World;
  * The helper is a player-created Iron Golem (friendly guard) with the mineral's name.
  */
 public final class HelperSummon {
-    private HelperSummon() {}
 
-    public static void register() {
-        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-            ItemStack held = player.getStackInHand(hand);
-            if (world.isClient || held.getItem() != Items.REDSTONE_BLOCK) return ActionResult.PASS;
+    @SubscribeEvent
+    public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        Level level = event.getLevel();
+        if (level.isClientSide || event.getHand() != InteractionHand.MAIN_HAND) return;
 
-            BlockPos center = hit.getBlockPos().offset(hit.getSide());
-            if (!world.getBlockState(center).isAir()) return ActionResult.PASS;
+        ItemStack held = event.getItemStack();
+        if (!held.is(Items.REDSTONE_BLOCK)) return;
+        if (event.getFace() == null) return;
 
-            Mineral mineral = findRing(world, center);
-            if (mineral == null) return ActionResult.PASS;
+        Player player = event.getEntity();
+        BlockPos center = event.getPos().relative(event.getFace());
+        if (!level.getBlockState(center).isAir()) return;
 
-            var helper = EntityType.IRON_GOLEM.create(world);
-            if (helper == null) return ActionResult.PASS;
+        Mineral mineral = findRing(level, center);
+        if (mineral == null) return;
 
-            helper.refreshPositionAndAngles(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, 0.0F, 0.0F);
-            helper.setPlayerCreated(true);
-            helper.setCustomName(Text.literal(mineral.displayName() + " Helper"));
-            helper.setCustomNameVisible(true);
-            world.spawnEntity(helper);
+        IronGolem helper = EntityType.IRON_GOLEM.create(level);
+        if (helper == null) return;
 
-            if (!player.getAbilities().creativeMode) {
-                held.decrement(1);
-            }
-            return ActionResult.SUCCESS;
-        });
+        helper.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, 0.0F, 0.0F);
+        helper.setPlayerCreated(true);
+        helper.setCustomName(Component.literal(mineral.displayName() + " Helper"));
+        helper.setCustomNameVisible(true);
+        level.addFreshEntity(helper);
+
+        if (!player.getAbilities().instabuild) {
+            held.shrink(1);
+        }
+        event.setCanceled(true);
     }
 
-    private static Mineral findRing(World world, BlockPos center) {
+    private static Mineral findRing(Level level, BlockPos center) {
         for (Mineral m : Mineral.values()) {
-            Block storage = ModBlocks.STORAGE.get(m);
+            Block storage = ModBlocks.STORAGE.get(m).get();
             boolean complete = true;
-            for (BlockPos p : BlockPos.iterate(center.add(-1, 0, -1), center.add(1, 0, 1))) {
+            for (BlockPos p : BlockPos.betweenClosed(center.offset(-1, 0, -1), center.offset(1, 0, 1))) {
                 if (p.equals(center)) continue;
-                if (!world.getBlockState(p).isOf(storage)) {
+                BlockState state = level.getBlockState(p);
+                if (!state.is(storage)) {
                     complete = false;
                     break;
                 }

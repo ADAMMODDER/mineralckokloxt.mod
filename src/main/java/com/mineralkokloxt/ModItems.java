@@ -49,10 +49,10 @@ public final class ModItems {
             reg(m.id + "_shovel", new ShovelItem(tool, 1.5F, -3.0F, new Item.Settings()));
             reg(m.id + "_hoe", new HoeItem(tool, 0, -1.0F, new Item.Settings()));
 
-            reg(m.id + "_helmet", new ArmorItem(armor, EquipmentSlot.HEAD, new Item.Settings()));
-            reg(m.id + "_chestplate", new ArmorItem(armor, EquipmentSlot.CHEST, new Item.Settings()));
-            reg(m.id + "_leggings", new ArmorItem(armor, EquipmentSlot.LEGS, new Item.Settings()));
-            reg(m.id + "_boots", new ArmorItem(armor, EquipmentSlot.FEET, new Item.Settings()));
+            reg(m.id + "_helmet", new ArmorItem(armor, ArmorItem.Type.HELMET, new Item.Settings()));
+            reg(m.id + "_chestplate", new ArmorItem(armor, ArmorItem.Type.CHESTPLATE, new Item.Settings()));
+            reg(m.id + "_leggings", new ArmorItem(armor, ArmorItem.Type.LEGGINGS, new Item.Settings()));
+            reg(m.id + "_boots", new ArmorItem(armor, ArmorItem.Type.BOOTS, new Item.Settings()));
         }
 
         registerCreativeTab();
@@ -140,12 +140,12 @@ public final class ModItems {
 
     public record MineralArmorMaterial(Mineral mineral, Item repair) implements ArmorMaterial {
         @Override
-        public int getDurability(EquipmentSlot slot) {
+        public int getDurability(ArmorItem.Type slot) {
             return (int) (mineral.durability * durabilityFactor(slot));
         }
 
         @Override
-        public int getProtection(EquipmentSlot slot) {
+        public int getProtection(ArmorItem.Type slot) {
             return protectionBase(slot) + mineral.miningLevel - 2;
         }
 
@@ -167,20 +167,20 @@ public final class ModItems {
         @Override
         public float getKnockbackResistance() { return 0.0F; }
 
-        private static float durabilityFactor(EquipmentSlot slot) {
+        private static float durabilityFactor(ArmorItem.Type slot) {
             return switch (slot) {
-                case HEAD -> 0.35F;
-                case CHEST -> 0.5F;
-                case LEGS -> 0.45F;
+                case HELMET -> 0.35F;
+                case CHESTPLATE -> 0.5F;
+                case LEGGINGS -> 0.45F;
                 default -> 0.3F;
             };
         }
 
-        private static int protectionBase(EquipmentSlot slot) {
+        private static int protectionBase(ArmorItem.Type slot) {
             return switch (slot) {
-                case HEAD -> 2;
-                case CHEST -> 5;
-                case LEGS -> 4;
+                case HELMET -> 2;
+                case CHESTPLATE -> 5;
+                case LEGGINGS -> 4;
                 default -> 2;
             };
         }

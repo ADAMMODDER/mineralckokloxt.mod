@@ -19,11 +19,10 @@ import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -135,14 +134,7 @@ public final class ModItems {
         public float getAttackDamageBonus() { return mineral.attackDamage; }
 
         @Override
-        public net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> getIncorrectBlocksForDrops() {
-            // Same harvest limits as the vanilla tier with the same mining level
-            return switch (mineral.miningLevel) {
-                case 2 -> Tiers.IRON.getIncorrectBlocksForDrops();
-                case 3 -> Tiers.DIAMOND.getIncorrectBlocksForDrops();
-                default -> Tiers.NETHERITE.getIncorrectBlocksForDrops();
-            };
-        }
+        public int getLevel() { return mineral.miningLevel; }
 
         @Override
         public int getEnchantmentValue() { return mineral.enchantability; }

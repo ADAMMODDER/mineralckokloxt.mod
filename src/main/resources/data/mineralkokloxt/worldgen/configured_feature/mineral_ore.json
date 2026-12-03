@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:ore",
+  "config": {
+    "discard_chance_on_air_exposed": 0.0,
+    "size": 6,
+    "targets": [
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:aurelite_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:vorlium_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:crystar_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:tenbrite_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:solarite_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:nyxite_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:ferrovane_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:drakium_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:luminex_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:verdalite_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:obsidrine_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:pyrinth_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:mythrane_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:quartzyn_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:hemaxite_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:frostal_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:umbrite_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:zephyrite_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:argentrix_ore" } },
+      { "target": { "predicate_type": "minecraft:tag_match", "tag": "minecraft:base_stone_overworld" }, "state": { "Name": "mineralkokloxt:kokloxite_ore" } }
+    ]
+  }
+}
